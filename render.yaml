@@ -3,6 +3,8 @@ services:
     name: aethermind-city
     runtime: docker
     plan: free
+    branch: main
+    autoDeploy: true
     envVars:
       - key: DATABASE_URL
         fromDatabase:
