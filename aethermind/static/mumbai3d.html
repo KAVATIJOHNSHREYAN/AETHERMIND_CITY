@@ -43,9 +43,10 @@
     <!-- Camera Presets -->
     <div class="flex flex-wrap items-center gap-1.5">
       <button onclick="setCameraMode('city')" class="pill-btn px-3 py-1 text-xs bg-blue-600/30 border border-blue-400/40 text-blue-200">City View</button>
+      <button onclick="setCameraMode('satellite')" class="pill-btn px-3 py-1 text-xs bg-slate-800/70 border border-slate-600/50 text-slate-200">Satellite</button>
       <button onclick="setCameraMode('street')" class="pill-btn px-3 py-1 text-xs bg-slate-800/70 border border-slate-600/50 text-slate-200">Street View</button>
       <button onclick="setCameraMode('district')" class="pill-btn px-3 py-1 text-xs bg-slate-800/70 border border-slate-600/50 text-slate-200">Sea Link</button>
-      <button onclick="setCameraMode('birds')" class="pill-btn px-3 py-1 text-xs bg-slate-800/70 border border-slate-600/50 text-slate-200">Bird's Eye</button>
+      <button onclick="setCameraMode('drone')" class="pill-btn px-3 py-1 text-xs bg-purple-600/30 border border-purple-400/40 text-purple-200">Drone Orbit</button>
     </div>
 
     <!-- Panel Toggles -->
@@ -84,9 +85,13 @@
       <button onclick="togglePanel('governor-panel')" class="text-xs text-slate-400 hover:text-white">✕</button>
     </div>
     <div id="gov-feed" class="space-y-2 text-xs">
-      <div class="bg-indigo-950/60 border border-purple-400/25 p-3 rounded-xl">
-        <div class="flex justify-between text-purple-300 font-semibold mb-1"><span>Traffic &amp; Sea Link</span><span>94% Conf</span></div>
-        <p class="text-slate-200">Adaptive signal timing active on Bandra-Worli Sea Link corridor; congestion -18%.</p>
+      <div class="bg-indigo-950/60 border border-purple-400/25 p-3 rounded-xl space-y-2">
+        <div class="flex justify-between text-purple-300 font-semibold"><span>Traffic &amp; Sea Link</span><span>94% Conf</span></div>
+        <p class="text-slate-200">Adaptive signal timing active on Sea Link corridor; congestion -18%.</p>
+        <div class="flex gap-1.5">
+          <button onclick="this.parentElement.innerHTML='<span class=\'text-emerald-300\'>✓ Policy Accepted</span>'" class="pill-btn px-2.5 py-0.5 text-[11px] bg-emerald-500/25 border border-emerald-400/40 text-emerald-200">Accept</button>
+          <button onclick="this.parentElement.innerHTML='<span class=\'text-rose-300\'>✕ Policy Rejected</span>'" class="pill-btn px-2.5 py-0.5 text-[11px] bg-rose-500/25 border border-rose-400/40 text-rose-200">Reject</button>
+        </div>
       </div>
       <div class="bg-indigo-950/60 border border-cyan-400/25 p-3 rounded-xl">
         <div class="flex justify-between text-cyan-300 font-semibold mb-1"><span>Economy &amp; Markets</span><span>91% Conf</span></div>
@@ -271,14 +276,37 @@
     rain.visible = false;
     scene.add(rain);
 
+    // Wind Farm (rotating blades) & Animated Aircraft + Ship
+    const windBlades = [];
+    for (let w = 0; w < 4; w++) {
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 16, 8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+      mast.position.set(-45 + w * 10, 8, 55);
+      scene.add(mast);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(10, 0.4, 0.6), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+      blade.position.set(-45 + w * 10, 16, 55.6);
+      scene.add(blade);
+      windBlades.push(blade);
+    }
+
+    const aircraft = new THREE.Mesh(new THREE.ConeGeometry(1.2, 5, 4), new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.4 }));
+    aircraft.rotation.x = Math.PI / 2;
+    aircraft.position.set(0, 42, 0);
+    scene.add(aircraft);
+
+    const ship = new THREE.Mesh(new THREE.BoxGeometry(12, 2.2, 4), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 }));
+    ship.position.set(-85, 0.6, 35);
+    scene.add(ship);
+
     let isNight = false;
+    let droneMode = false;
     let cameraTargetPos = null;
 
     window.setCameraMode = (mode) => {
+      droneMode = (mode === 'drone');
       if (mode === 'city') cameraTargetPos = new THREE.Vector3(85, 62, 95);
+      if (mode === 'satellite') cameraTargetPos = new THREE.Vector3(10, 185, 10);
       if (mode === 'street') cameraTargetPos = new THREE.Vector3(15, 6, 22);
       if (mode === 'district') cameraTargetPos = new THREE.Vector3(-75, 22, 35);
-      if (mode === 'birds') cameraTargetPos = new THREE.Vector3(10, 145, 10);
     };
 
     window.togglePanel = (id) => document.getElementById(id).classList.toggle('hidden');
@@ -319,9 +347,21 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
+    let t = 0;
     function animate() {
       requestAnimationFrame(animate);
-      if (cameraTargetPos) {
+      t += 0.015;
+      windBlades.forEach(b => { b.rotation.z += 0.06; });
+      aircraft.position.x = Math.cos(t * 0.6) * 85;
+      aircraft.position.z = Math.sin(t * 0.6) * 85;
+      aircraft.rotation.y = -t * 0.6;
+      ship.position.z = 35 + Math.sin(t * 0.3) * 35;
+
+      if (droneMode) {
+        camera.position.x = Math.cos(t * 0.25) * 95;
+        camera.position.z = Math.sin(t * 0.25) * 95;
+        camera.position.y = 48;
+      } else if (cameraTargetPos) {
         camera.position.lerp(cameraTargetPos, 0.06);
         if (camera.position.distanceTo(cameraTargetPos) < 0.8) cameraTargetPos = null;
       }
