@@ -139,7 +139,15 @@ def control_sim(action: str, speed: float | None = None) -> None:
 @ui.page("/")
 def index_page():
     ui.dark_mode().enable()
-    ui.query("body").classes("bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-slate-100 min-h-screen")
+    ui.add_head_html("""
+        <style>
+            body, body.body--dark, .q-layout, .q-page-container, .q-page {
+                background: radial-gradient(circle at top left, #1e1b4b 0%, #0f172a 45%, #090d16 100%) !important;
+                background-attachment: fixed !important;
+            }
+        </style>
+    """)
+    ui.query("body").classes("text-slate-100 min-h-screen")
 
     with ui.header().classes("bg-slate-900/75 backdrop-blur-2xl border-b border-cyan-400/20 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4 shadow-lg shadow-indigo-950/30"):
         with ui.row().classes("items-center gap-3.5"):
