@@ -139,12 +139,12 @@ def index_page():
     ui.dark_mode().enable()
     ui.query("body").classes("bg-slate-950 text-slate-100")
 
-    with ui.header().classes("bg-slate-900/80 backdrop-blur border-b border-blue-500/20 px-6 py-3 flex items-center justify-between"):
+    with ui.header().classes("bg-slate-950/70 backdrop-blur-xl border-b border-cyan-500/20 px-6 py-3 flex items-center justify-between"):
         with ui.row().classes("items-center gap-3"):
-            ui.icon("hub", color="blue-400", size="28px")
+            ui.icon("hub", color="cyan-400", size="28px")
             with ui.column().classes("gap-0"):
-                ui.label("AetherMind City").classes("text-lg font-bold text-white")
-                ui.label(settings.TAGLINE).classes("text-xs text-blue-400")
+                ui.label("AetherMind City").classes("text-lg font-bold text-white tracking-wide")
+                ui.label(settings.TAGLINE).classes("text-[11px] text-cyan-400")
 
         with ui.row().classes("items-center gap-2"):
             ui.button("Pause", on_click=lambda: control_sim("pause")).props("flat color=amber")
@@ -159,8 +159,8 @@ def index_page():
 
         with ui.grid(columns=4).classes("w-full gap-4"):
             def kpi_card(title: str):
-                with ui.card().classes("bg-slate-900/60 border border-blue-500/20 p-4 rounded-xl"):
-                    ui.label(title).classes("text-xs text-slate-400 uppercase")
+                with ui.card().classes("bg-slate-900/50 backdrop-blur-xl border border-cyan-500/25 p-4 rounded-2xl shadow-xl shadow-cyan-950/30"):
+                    ui.label(title).classes("text-[11px] text-cyan-300/80 uppercase tracking-wider font-semibold")
                     val = ui.label("--").classes("text-2xl font-bold text-white mt-1")
                 return val
 
@@ -2321,26 +2321,63 @@ def index_page():
                 for b in buildings
             ]
 
-            cell = 28
-            svg_parts = [f'<svg width="{20*cell}" height="{20*cell}" viewBox="0 0 {20*cell} {20*cell}" class="rounded-lg bg-slate-950">']
-            for r in ROAD_ROWS:
-                svg_parts.append(f'<rect x="0" y="{r*cell}" width="{20*cell}" height="{cell}" fill="#1e293b" />')
-            for col in ROAD_COLS:
-                svg_parts.append(f'<rect x="{col*cell}" y="0" width="{cell}" height="{20*cell}" fill="#1e293b" />')
+            # Isometric 3D Cyber-City Map
+            w_iso, h_iso = 760, 440
+            def to_iso(gx: float, gy: float):
+                return (gx - gy) * 18.0 + 380.0, (gx + gy) * 9.0 + 40.0
+
+            svg_parts = [
+                f'<svg width="{w_iso}" height="{h_iso}" viewBox="0 0 {w_iso} {h_iso}" class="rounded-2xl bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">'
+            ]
+            # Isometric grid & arterial roads
+            for r in range(20):
+                x1, y1 = to_iso(0, r)
+                x2, y2 = to_iso(19, r)
+                col_line = "#0ea5e9" if r in ROAD_ROWS else "#1e293b"
+                op = "0.45" if r in ROAD_ROWS else "0.35"
+                sw = "6" if r in ROAD_ROWS else "1"
+                svg_parts.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{col_line}" stroke-opacity="{op}" stroke-width="{sw}" />')
+            for col in range(20):
+                x1, y1 = to_iso(col, 0)
+                x2, y2 = to_iso(col, 19)
+                col_line = "#0ea5e9" if col in ROAD_COLS else "#1e293b"
+                op = "0.45" if col in ROAD_COLS else "0.35"
+                sw = "6" if col in ROAD_COLS else "1"
+                svg_parts.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{col_line}" stroke-opacity="{op}" stroke-width="{sw}" />')
+
+            # Traffic signals
             for r, col in TRAFFIC_SIGNALS:
+                sx, sy = to_iso(col, r)
                 sig = get_signal_state(stats["tick"], col, r)
-                color = "#10b981" if sig == "GREEN_NS" else "#f59e0b"
-                svg_parts.append(f'<circle cx="{col*cell+14}" cy="{r*cell+14}" r="4" fill="{color}" />')
-            for b in buildings:
-                bx, by = b.x * cell + 3, b.y * cell + 3
+                scol = "#10b981" if sig == "GREEN_NS" else "#f59e0b"
+                svg_parts.append(f'<circle cx="{sx}" cy="{sy}" r="3.5" fill="{scol}" />')
+
+            # 3D Isometric extruded buildings
+            for b in sorted(buildings, key=lambda item: item.x + item.y):
+                bx, by = to_iso(b.x, b.y)
+                bh = 16 if b.building_type in {"office", "apartment", "bank", "hospital", "university"} else 10
+                # Top face
                 svg_parts.append(
-                    f'<rect x="{bx}" y="{by}" width="{cell-6}" height="{cell-6}" rx="4" fill="#2563eb" fill-opacity="0.75" stroke="#60a5fa" stroke-width="1">'
-                    f'<title>{b.name} ({b.building_type}) - Occupancy: {b.occupancy}/{b.capacity}</title></rect>'
+                    f'<polygon points="{bx},{by-bh-7} {bx+12},{by-bh} {bx},{by-bh+7} {bx-12},{by-bh}" '
+                    f'fill="#38bdf8" fill-opacity="0.85" stroke="#bae6fd" stroke-width="0.8">'
+                    f'<title>{b.name} ({b.building_type}) - Occupancy: {b.occupancy}/{b.capacity}</title></polygon>'
                 )
-            for c in citizens:
-                cx, cy = c.current_x * cell + 14, c.current_y * cell + 14
+                # Left face
                 svg_parts.append(
-                    f'<circle cx="{cx}" cy="{cy}" r="3.2" fill="#38bdf8">'
+                    f'<polygon points="{bx-12},{by-bh} {bx},{by-bh+7} {bx},{by+7} {bx-12},{by}" '
+                    f'fill="#1d4ed8" fill-opacity="0.85" />'
+                )
+                # Right face
+                svg_parts.append(
+                    f'<polygon points="{bx+12},{by-bh} {bx},{by-bh+7} {bx},{by+7} {bx+12},{by}" '
+                    f'fill="#0f172a" fill-opacity="0.9" stroke="#1e40af" stroke-width="0.5" />'
+                )
+
+            # Moving AI Citizens
+            for c in citizens:
+                cx, cy = to_iso(c.current_x, c.current_y)
+                svg_parts.append(
+                    f'<circle cx="{cx}" cy="{cy-4}" r="3" fill="#22d3ee" stroke="#ffffff" stroke-width="0.6">'
                     f'<title>{c.name} ({c.current_state})</title></circle>'
                 )
             svg_parts.append("</svg>")
