@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: aethermind_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aethermind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aethermind_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-aethermind_city}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aethermind} -d ${POSTGRES_DB:-aethermind_city}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: aethermind_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: aethermind_city
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-aethermind}:${POSTGRES_PASSWORD:-aethermind_secret}@db:5432/${POSTGRES_DB:-aethermind_city}
+      REDIS_URL: redis://redis:6379/0
+      SIMULATION_TICK_SECONDS: ${SIMULATION_TICK_SECONDS:-1.0}
+      INITIAL_POPULATION: ${INITIAL_POPULATION:-100}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:
