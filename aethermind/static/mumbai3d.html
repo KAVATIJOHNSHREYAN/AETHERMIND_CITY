@@ -158,7 +158,9 @@
     renderer.shadowMap.enabled = true;
     container.appendChild(renderer.domElement);
 
-    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    const controls = typeof THREE.OrbitControls === 'function'
+      ? new THREE.OrbitControls(camera, renderer.domElement)
+      : { enableDamping: true, update: () => {} };
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.maxPolarAngle = Math.PI / 2.1;
