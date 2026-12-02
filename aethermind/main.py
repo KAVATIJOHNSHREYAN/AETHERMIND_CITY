@@ -146,7 +146,6 @@ def index_page():
             ui.image("/static/logo.jpg").classes("w-10 h-10 rounded-xl shadow-lg shadow-cyan-500/30")
             with ui.column().classes("gap-0"):
                 ui.label("AetherMind City").classes("text-lg font-bold text-white tracking-wide")
-                ui.label(settings.TAGLINE).classes("text-[11px] text-cyan-400")
 
         with ui.row().classes("items-center gap-2"):
             ui.button("Pause", on_click=lambda: control_sim("pause")).props("flat color=amber")
