@@ -19,6 +19,8 @@ from aethermind.ci.benchmarks import ALGORITHMS, run_algorithm_benchmark
 from aethermind.simulation.pathfinding import ROAD_ROWS, ROAD_COLS, TRAFFIC_SIGNALS, get_signal_state
 
 
+app.add_static_files("/static", "aethermind/static")
+
 @app.on_startup
 def startup() -> None:
     Base.metadata.create_all(bind=engine)
@@ -141,7 +143,7 @@ def index_page():
 
     with ui.header().classes("bg-slate-950/70 backdrop-blur-xl border-b border-cyan-500/20 px-6 py-3 flex items-center justify-between"):
         with ui.row().classes("items-center gap-3"):
-            ui.icon("hub", color="cyan-400", size="28px")
+            ui.image("/static/logo.jpg").classes("w-10 h-10 rounded-xl shadow-lg shadow-cyan-500/30")
             with ui.column().classes("gap-0"):
                 ui.label("AetherMind City").classes("text-lg font-bold text-white tracking-wide")
                 ui.label(settings.TAGLINE).classes("text-[11px] text-cyan-400")
@@ -2584,4 +2586,4 @@ def index_page():
 
 
 if __name__ in {"__main__", "__mp_main__"}:
-    ui.run(host="0.0.0.0", port=8080, title=settings.PROJECT_NAME, reload=False)
+    ui.run(host="0.0.0.0", port=8080, title=settings.PROJECT_NAME, favicon="aethermind/static/logo.jpg", reload=False)
