@@ -139,29 +139,29 @@ def control_sim(action: str, speed: float | None = None) -> None:
 @ui.page("/")
 def index_page():
     ui.dark_mode().enable()
-    ui.query("body").classes("bg-gradient-to-br from-slate-950 via-blue-950/50 to-slate-950 text-slate-100 min-h-screen")
+    ui.query("body").classes("bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-slate-100 min-h-screen")
 
-    with ui.header().classes("bg-slate-950/75 backdrop-blur-xl border-b border-cyan-500/25 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3"):
-        with ui.row().classes("items-center gap-3"):
-            ui.image("/static/logo.jpg").classes("w-10 h-10 rounded-xl shadow-lg shadow-cyan-500/30")
-            ui.label("AetherMind City").classes("text-lg sm:text-xl font-bold text-white tracking-wide")
+    with ui.header().classes("bg-slate-900/75 backdrop-blur-2xl border-b border-cyan-400/20 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4 shadow-lg shadow-indigo-950/30"):
+        with ui.row().classes("items-center gap-3.5"):
+            ui.image("/static/logo.jpg").classes("w-10 h-10 rounded-xl shadow-lg shadow-cyan-500/30 ring-1 ring-cyan-400/30")
+            with ui.column().classes("gap-0"):
+                ui.label("AetherMind City").classes("text-lg sm:text-xl font-bold text-white tracking-wide")
+                time_label = ui.label("Day 1 • 07:00 • Tick #0").classes("text-[11px] text-cyan-300 font-mono")
 
-        with ui.row().classes("items-center flex-wrap gap-1.5 sm:gap-2"):
-            ui.button("Pause", on_click=lambda: control_sim("pause")).props("flat color=amber")
-            ui.button("Resume", on_click=lambda: control_sim("resume")).props("flat color=emerald")
-            ui.button("x1", on_click=lambda: control_sim("speed", 1.0)).props("outline color=blue")
-            ui.button("x2", on_click=lambda: control_sim("speed", 2.0)).props("outline color=blue")
-            ui.button("x5", on_click=lambda: control_sim("speed", 5.0)).props("outline color=blue")
-            ui.button("Reset", on_click=lambda: control_sim("reset")).props("flat color=red")
+        with ui.row().classes("items-center flex-wrap gap-2"):
+            ui.button("Pause", on_click=lambda: control_sim("pause")).props("rounded flat color=amber").classes("px-3 text-xs font-semibold")
+            ui.button("Resume", on_click=lambda: control_sim("resume")).props("rounded flat color=emerald").classes("px-3 text-xs font-semibold")
+            ui.button("1x", on_click=lambda: control_sim("speed", 1.0)).props("rounded outline color=cyan").classes("px-3 text-xs font-semibold")
+            ui.button("2x", on_click=lambda: control_sim("speed", 2.0)).props("rounded outline color=cyan").classes("px-3 text-xs font-semibold")
+            ui.button("5x", on_click=lambda: control_sim("speed", 5.0)).props("rounded outline color=purple").classes("px-3 text-xs font-semibold")
+            ui.button("Reset", on_click=lambda: control_sim("reset")).props("rounded flat color=rose").classes("px-3 text-xs font-semibold")
 
-    with ui.column().classes("w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 gap-6"):
-        time_label = ui.label("Day 1 • 07:00 • Tick #0").classes("text-xs sm:text-sm text-cyan-300 font-mono bg-slate-900/50 px-3 py-1.5 rounded-lg border border-cyan-500/20 w-fit")
-
+    with ui.column().classes("w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 gap-6"):
         with ui.element("div").classes("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full"):
             def kpi_card(title: str):
-                with ui.card().classes("bg-slate-900/55 backdrop-blur-xl border border-cyan-500/25 p-4 rounded-2xl shadow-xl shadow-cyan-950/30 w-full"):
-                    ui.label(title).classes("text-[11px] text-cyan-300/80 uppercase tracking-wider font-semibold")
-                    val = ui.label("--").classes("text-xl sm:text-2xl font-bold text-white mt-1")
+                with ui.card().classes("bg-slate-800/45 backdrop-blur-xl border border-cyan-400/20 hover:border-cyan-400/45 transition-all duration-300 p-5 rounded-2xl shadow-xl shadow-indigo-950/30 w-full"):
+                    ui.label(title).classes("text-[11px] text-cyan-300/90 uppercase tracking-wider font-semibold")
+                    val = ui.label("--").classes("text-2xl sm:text-3xl font-bold text-white mt-1.5")
                 return val
 
             pop_val = kpi_card("Population")
@@ -186,7 +186,14 @@ def index_page():
 
         with ui.tab_panels(tabs, value=tab_map).classes("w-full bg-transparent"):
             with ui.tab_panel(tab_map).classes("p-0"):
-                map_svg = ui.html("").classes("w-full flex justify-center bg-slate-900/60 border border-blue-500/20 rounded-xl p-4")
+                with ui.element("div").classes("grid grid-cols-1 lg:grid-cols-3 gap-5 w-full"):
+                    map_svg = ui.html("").classes("lg:col-span-2 w-full flex justify-center bg-slate-800/45 backdrop-blur-xl border border-cyan-400/20 rounded-2xl p-4 shadow-xl shadow-indigo-950/30")
+                    with ui.card().classes("lg:col-span-1 bg-slate-800/45 backdrop-blur-xl border border-purple-400/25 rounded-2xl p-5 shadow-xl shadow-indigo-950/30 space-y-3"):
+                        ui.label("Live Citizen AI Inspector").classes("text-xs font-bold uppercase tracking-wider text-purple-300")
+                        side_name = ui.label("Select any citizen...").classes("text-lg font-bold text-white")
+                        side_stats = ui.label("Click a citizen in the AI Citizens tab to inspect").classes("text-xs text-cyan-300")
+                        side_reason = ui.label("").classes("text-xs text-slate-200 bg-indigo-950/60 border border-cyan-400/20 p-3 rounded-xl leading-relaxed")
+                        side_meta = ui.label("").classes("text-[11px] text-slate-300")
 
             with ui.tab_panel(tab_citizens).classes("p-0"):
                 citizen_table = ui.table(
@@ -2140,6 +2147,14 @@ def index_page():
                     f"Statistical Analysis | Fitness Mean: {fits.mean():.4f} (SD: {fits.std():.4f}, Min: {fits.min():.4f}, Max: {fits.max():.4f}) | "
                     f"Wealth Mean: ${wlths.mean():,.2f} (SD: ${wlths.std():,.2f})"
                 )
+            if citizens:
+                sc_id = selected_citizen_id["value"] or citizens[0].id
+                sc_obj = next((x for x in citizens if x.id == sc_id), citizens[0])
+                side_name.set_text(f"{sc_obj.name} ({sc_obj.occupation})")
+                side_stats.set_text(f"Energy {sc_obj.energy:.0f}% • Health {sc_obj.health:.0f}% • Happy {sc_obj.happiness:.0f}% • ${sc_obj.money:,.0f}")
+                side_reason.set_text(f"AI Reasoning: {sc_obj.decision_reasoning}")
+                side_meta.set_text(f"Goal: {', '.join(sc_obj.goals or ['Optimize well-being'])} | Fitness: {sc_obj.fitness_score:.4f}")
+
             exps = db.query(ExperimentRun).order_by(ExperimentRun.id.desc()).limit(20).all()
             exp_table.rows = [
                 {
@@ -2477,6 +2492,14 @@ def index_page():
                     f"Statistical Analysis | Fitness Mean: {fits.mean():.4f} (SD: {fits.std():.4f}, Min: {fits.min():.4f}, Max: {fits.max():.4f}) | "
                     f"Wealth Mean: ${wlths.mean():,.2f} (SD: ${wlths.std():,.2f})"
                 )
+            if citizens:
+                sc_id = selected_citizen_id["value"] or citizens[0].id
+                sc_obj = next((x for x in citizens if x.id == sc_id), citizens[0])
+                side_name.set_text(f"{sc_obj.name} ({sc_obj.occupation})")
+                side_stats.set_text(f"Energy {sc_obj.energy:.0f}% • Health {sc_obj.health:.0f}% • Happy {sc_obj.happiness:.0f}% • ${sc_obj.money:,.0f}")
+                side_reason.set_text(f"AI Reasoning: {sc_obj.decision_reasoning}")
+                side_meta.set_text(f"Goal: {', '.join(sc_obj.goals or ['Optimize well-being'])} | Fitness: {sc_obj.fitness_score:.4f}")
+
             exps = db.query(ExperimentRun).order_by(ExperimentRun.id.desc()).limit(20).all()
             exp_table.rows = [
                 {
