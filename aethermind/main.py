@@ -139,15 +139,14 @@ def control_sim(action: str, speed: float | None = None) -> None:
 @ui.page("/")
 def index_page():
     ui.dark_mode().enable()
-    ui.query("body").classes("bg-slate-950 text-slate-100")
+    ui.query("body").classes("bg-gradient-to-br from-slate-950 via-blue-950/50 to-slate-950 text-slate-100 min-h-screen")
 
-    with ui.header().classes("bg-slate-950/70 backdrop-blur-xl border-b border-cyan-500/20 px-6 py-3 flex items-center justify-between"):
+    with ui.header().classes("bg-slate-950/75 backdrop-blur-xl border-b border-cyan-500/25 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3"):
         with ui.row().classes("items-center gap-3"):
             ui.image("/static/logo.jpg").classes("w-10 h-10 rounded-xl shadow-lg shadow-cyan-500/30")
-            with ui.column().classes("gap-0"):
-                ui.label("AetherMind City").classes("text-lg font-bold text-white tracking-wide")
+            ui.label("AetherMind City").classes("text-lg sm:text-xl font-bold text-white tracking-wide")
 
-        with ui.row().classes("items-center gap-2"):
+        with ui.row().classes("items-center flex-wrap gap-1.5 sm:gap-2"):
             ui.button("Pause", on_click=lambda: control_sim("pause")).props("flat color=amber")
             ui.button("Resume", on_click=lambda: control_sim("resume")).props("flat color=emerald")
             ui.button("x1", on_click=lambda: control_sim("speed", 1.0)).props("outline color=blue")
@@ -155,14 +154,14 @@ def index_page():
             ui.button("x5", on_click=lambda: control_sim("speed", 5.0)).props("outline color=blue")
             ui.button("Reset", on_click=lambda: control_sim("reset")).props("flat color=red")
 
-    with ui.column().classes("w-full max-w-7xl mx-auto p-6 gap-6"):
-        time_label = ui.label("Day 1 • 07:00 • Tick #0").classes("text-sm text-blue-300 font-mono")
+    with ui.column().classes("w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 gap-6"):
+        time_label = ui.label("Day 1 • 07:00 • Tick #0").classes("text-xs sm:text-sm text-cyan-300 font-mono bg-slate-900/50 px-3 py-1.5 rounded-lg border border-cyan-500/20 w-fit")
 
-        with ui.grid(columns=4).classes("w-full gap-4"):
+        with ui.element("div").classes("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full"):
             def kpi_card(title: str):
-                with ui.card().classes("bg-slate-900/50 backdrop-blur-xl border border-cyan-500/25 p-4 rounded-2xl shadow-xl shadow-cyan-950/30"):
+                with ui.card().classes("bg-slate-900/55 backdrop-blur-xl border border-cyan-500/25 p-4 rounded-2xl shadow-xl shadow-cyan-950/30 w-full"):
                     ui.label(title).classes("text-[11px] text-cyan-300/80 uppercase tracking-wider font-semibold")
-                    val = ui.label("--").classes("text-2xl font-bold text-white mt-1")
+                    val = ui.label("--").classes("text-xl sm:text-2xl font-bold text-white mt-1")
                 return val
 
             pop_val = kpi_card("Population")
@@ -170,7 +169,7 @@ def index_page():
             wealth_val = kpi_card("Avg Wealth")
             gdp_val = kpi_card("City GDP")
 
-        with ui.tabs().classes("w-full text-blue-400") as tabs:
+        with ui.tabs().props("scrollable").classes("w-full text-cyan-400 bg-slate-900/40 rounded-xl border border-cyan-500/15") as tabs:
             tab_map = ui.tab("Interactive City Map")
             tab_citizens = ui.tab("AI Citizens (100)")
             tab_economy = ui.tab("Economy & Infrastructure")
@@ -2328,7 +2327,7 @@ def index_page():
                 return (gx - gy) * 18.0 + 380.0, (gx + gy) * 9.0 + 40.0
 
             svg_parts = [
-                f'<svg width="{w_iso}" height="{h_iso}" viewBox="0 0 {w_iso} {h_iso}" class="rounded-2xl bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">'
+                f'<svg style="width:100%;max-width:{w_iso}px;height:auto;" viewBox="0 0 {w_iso} {h_iso}" class="rounded-2xl bg-gradient-to-b from-slate-950 via-blue-950/30 to-slate-950">'
             ]
             # Isometric grid & arterial roads
             for r in range(20):
@@ -2399,7 +2398,7 @@ def index_page():
                 ang = (2 * math.pi * idx) / n_sub
                 pos[sc.id] = (260 + 200 * math.cos(ang), 260 + 200 * math.sin(ang), sc.name)
 
-            soc_parts = ['<svg width="520" height="520" viewBox="0 0 520 520" class="rounded-lg bg-slate-950">']
+            soc_parts = ['<svg style="width:100%;max-width:520px;height:auto;" viewBox="0 0 520 520" class="rounded-2xl bg-slate-950/80">']
             for r in rels:
                 if r.citizen_a_id in pos and r.citizen_b_id in pos:
                     x1, y1, _ = pos[r.citizen_a_id]
@@ -2419,7 +2418,7 @@ def index_page():
             f_hist = stats.get("fitness_history", [])
             p_hist = stats.get("pso_history", [])
             w, h = 640, 220
-            ci_parts = [f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}" class="rounded-lg bg-slate-950">']
+            ci_parts = [f'<svg style="width:100%;max-width:{w}px;height:auto;" viewBox="0 0 {w} {h}" class="rounded-2xl bg-slate-950/80">']
             if len(f_hist) > 1:
                 pts = " ".join(
                     f"{20 + i * ((w - 40) / max(1, len(f_hist) - 1)):.1f},{h - 20 - val * (h - 40):.1f}"
