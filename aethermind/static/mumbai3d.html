@@ -145,17 +145,22 @@
 
   <script>
     const container = document.getElementById('canvas-container');
+    const initW = container.clientWidth || window.innerWidth || 960;
+    const initH = container.clientHeight || window.innerHeight || 620;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b1528);
     scene.fog = new THREE.FogExp2(0x0b1528, 0.0042);
 
-    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.5, 600);
+    const camera = new THREE.PerspectiveCamera(52, initW / initH, 0.5, 600);
     camera.position.set(85, 62, 95);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(initW, initH);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    renderer.domElement.style.display = 'block';
     container.appendChild(renderer.domElement);
 
     const controls = typeof THREE.OrbitControls === 'function'
