@@ -137,6 +137,12 @@ def control_sim(action: str, speed: float | None = None) -> None:
 
 
 @ui.page("/")
+def mumbai_3d_home():
+    ui.query("body").classes("m-0 p-0 overflow-hidden bg-slate-950")
+    ui.html('<iframe src="/static/mumbai3d.html" style="position:fixed;inset:0;width:100vw;height:100vh;border:none;"></iframe>')
+
+
+@ui.page("/classic")
 def index_page():
     ui.dark_mode().enable()
     ui.add_head_html("""

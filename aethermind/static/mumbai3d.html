@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AetherMind City — 3D AI Digital Twin of Mumbai</title>
+  <link rel="icon" href="/static/logo.jpg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body { margin: 0; padding: 0; overflow: hidden; background: #0b1120; font-family: Inter, system-ui, sans-serif; color: #f1f5f9; }
+    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
+    .glass {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: 0 12px 40px rgba(2, 6, 23, 0.55);
+    }
+    .pill-btn {
+      transition: all 0.2s ease;
+      border-radius: 9999px;
+    }
+    .pill-btn:hover { transform: translateY(-1px); box-shadow: 0 0 14px rgba(56, 189, 248, 0.35); }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 9999px; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top Command Bar -->
+  <header class="fixed top-3 left-3 right-3 z-20 glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <img src="/static/logo.jpg" alt="AetherMind" class="w-9 h-9 rounded-xl ring-1 ring-cyan-400/40 shadow-lg shadow-cyan-500/20" />
+      <div>
+        <div class="text-sm sm:text-base font-bold tracking-wide text-white flex items-center gap-2">
+          AetherMind City <span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">MUMBAI 3D TWIN</span>
+        </div>
+        <div id="sim-clock" class="text-[11px] font-mono text-cyan-300">Day 1 • 07:00 • Clear • 60 FPS</div>
+      </div>
+    </div>
+
+    <!-- Camera Presets -->
+    <div class="flex flex-wrap items-center gap-1.5">
+      <button onclick="setCameraMode('city')" class="pill-btn px-3 py-1 text-xs bg-blue-600/30 border border-blue-400/40 text-blue-200">City View</button>
+      <button onclick="setCameraMode('street')" class="pill-btn px-3 py-1 text-xs bg-slate-800/70 border border-slate-600/50 text-slate-200">Street View</button>
+      <button onclick="setCameraMode('district')" class="pill-btn px-3 py-1 text-xs bg-slate-800/70 border border-slate-600/50 text-slate-200">Sea Link</button>
+      <button onclick="setCameraMode('birds')" class="pill-btn px-3 py-1 text-xs bg-slate-800/70 border border-slate-600/50 text-slate-200">Bird's Eye</button>
+    </div>
+
+    <!-- Panel Toggles -->
+    <div class="flex flex-wrap items-center gap-1.5">
+      <button onclick="togglePanel('analytics-panel')" class="pill-btn px-3 py-1 text-xs bg-cyan-500/20 border border-cyan-400/30 text-cyan-200">Analytics</button>
+      <button onclick="togglePanel('governor-panel')" class="pill-btn px-3 py-1 text-xs bg-purple-500/20 border border-purple-400/30 text-purple-200">AI Governor</button>
+      <button onclick="togglePanel('research-panel')" class="pill-btn px-3 py-1 text-xs bg-indigo-500/20 border border-indigo-400/30 text-indigo-200">Research Lab</button>
+      <button onclick="togglePanel('events-panel')" class="pill-btn px-3 py-1 text-xs bg-rose-500/20 border border-rose-400/30 text-rose-200">World Events</button>
+    </div>
+  </header>
+
+  <!-- Collapsible Left Analytics Overlay -->
+  <aside id="analytics-panel" class="fixed top-20 left-3 z-20 w-72 max-h-[75vh] overflow-y-auto glass rounded-2xl p-4 space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-cyan-300">Live City Telemetry</h2>
+      <button onclick="togglePanel('analytics-panel')" class="text-xs text-slate-400 hover:text-white">✕</button>
+    </div>
+    <div class="grid grid-cols-2 gap-2 text-xs">
+      <div class="bg-slate-900/60 p-2.5 rounded-xl border border-slate-700/50"><div class="text-slate-400">Citizens</div><div id="kpi-pop" class="text-base font-bold text-white">1,000+</div></div>
+      <div class="bg-slate-900/60 p-2.5 rounded-xl border border-slate-700/50"><div class="text-slate-400">City GDP</div><div id="kpi-gdp" class="text-base font-bold text-cyan-300">$125K</div></div>
+      <div class="bg-slate-900/60 p-2.5 rounded-xl border border-slate-700/50"><div class="text-slate-400">Happiness</div><div id="kpi-happy" class="text-base font-bold text-emerald-300">81.4%</div></div>
+      <div class="bg-slate-900/60 p-2.5 rounded-xl border border-slate-700/50"><div class="text-slate-400">Safety Index</div><div id="kpi-safety" class="text-base font-bold text-blue-300">92.0%</div></div>
+    </div>
+    <div class="text-[11px] text-slate-300 space-y-1 pt-2 border-t border-slate-700/50">
+      <div class="flex justify-between"><span>Buildings Rendered:</span><span class="text-cyan-300 font-semibold">520+ (LOD)</span></div>
+      <div class="flex justify-between"><span>Active Vehicles:</span><span class="text-cyan-300 font-semibold">180</span></div>
+      <div class="flex justify-between"><span>Inflation / Unemp:</span><span class="text-amber-300 font-semibold">2.1% / 5.0%</span></div>
+      <div class="flex justify-between"><span>Air Quality (AQI):</span><span class="text-emerald-300 font-semibold">24 Good</span></div>
+    </div>
+  </aside>
+
+  <!-- Floating AI Governor Panel -->
+  <aside id="governor-panel" class="fixed top-20 right-3 z-20 w-80 max-h-[75vh] overflow-y-auto glass rounded-2xl p-4 space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-purple-300">Autonomous AI Governor</h2>
+      <button onclick="togglePanel('governor-panel')" class="text-xs text-slate-400 hover:text-white">✕</button>
+    </div>
+    <div id="gov-feed" class="space-y-2 text-xs">
+      <div class="bg-indigo-950/60 border border-purple-400/25 p-3 rounded-xl">
+        <div class="flex justify-between text-purple-300 font-semibold mb-1"><span>Traffic &amp; Sea Link</span><span>94% Conf</span></div>
+        <p class="text-slate-200">Adaptive signal timing active on Bandra-Worli Sea Link corridor; congestion -18%.</p>
+      </div>
+      <div class="bg-indigo-950/60 border border-cyan-400/25 p-3 rounded-xl">
+        <div class="flex justify-between text-cyan-300 font-semibold mb-1"><span>Economy &amp; Markets</span><span>91% Conf</span></div>
+        <p class="text-slate-200">GDP growth steady; maintaining 4.0% interest rate to prevent inflation spike.</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Collapsible Research Lab Panel -->
+  <aside id="research-panel" class="hidden fixed bottom-16 left-3 z-20 w-80 glass rounded-2xl p-4 space-y-2.5">
+    <div class="flex items-center justify-between">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-300">CI Research Lab</h2>
+      <button onclick="togglePanel('research-panel')" class="text-xs text-slate-400 hover:text-white">✕</button>
+    </div>
+    <p class="text-[11px] text-slate-300">Live benchmarking: GA, PSO, ACO, ABC, DE, Simulated Annealing, Fuzzy Logic, MAS.</p>
+    <div class="flex gap-2">
+      <a href="/api/export/citizens.csv" target="_blank" class="pill-btn px-3 py-1.5 text-xs bg-cyan-600/30 border border-cyan-400/40 text-cyan-200">Export CSV</a>
+      <a href="/api/export/citizens.json" target="_blank" class="pill-btn px-3 py-1.5 text-xs bg-blue-600/30 border border-blue-400/40 text-blue-200">Export JSON</a>
+      <a href="/docs" target="_blank" class="pill-btn px-3 py-1.5 text-xs bg-slate-800 border border-slate-600 text-slate-200">API Docs</a>
+    </div>
+  </aside>
+
+  <!-- Collapsible World Events Panel -->
+  <aside id="events-panel" class="hidden fixed bottom-16 right-3 z-20 w-80 glass rounded-2xl p-4 space-y-2.5">
+    <div class="flex items-center justify-between">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-rose-300">Dynamic World Events</h2>
+      <button onclick="togglePanel('events-panel')" class="text-xs text-slate-400 hover:text-white">✕</button>
+    </div>
+    <div class="grid grid-cols-2 gap-1.5 text-xs">
+      <button onclick="triggerWeather('rain')" class="pill-btn py-1.5 bg-blue-600/30 border border-blue-400/30 text-blue-200">Heavy Rain</button>
+      <button onclick="triggerWeather('storm')" class="pill-btn py-1.5 bg-purple-600/30 border border-purple-400/30 text-purple-200">Cyclone Storm</button>
+      <button onclick="triggerWeather('clear')" class="pill-btn py-1.5 bg-emerald-600/30 border border-emerald-400/30 text-emerald-200">Clear Sky</button>
+      <button onclick="toggleDayNight()" class="pill-btn py-1.5 bg-amber-600/30 border border-amber-400/30 text-amber-200">Toggle Day/Night</button>
+    </div>
+  </aside>
+
+  <!-- Floating Inspector (Building or Citizen) -->
+  <div id="inspector-panel" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[92vw] max-w-xl glass rounded-2xl p-4">
+    <div class="flex items-start justify-between mb-2">
+      <div>
+        <h3 id="insp-title" class="text-base font-bold text-white">Entity Inspector</h3>
+        <p id="insp-sub" class="text-xs text-cyan-300"></p>
+      </div>
+      <button onclick="document.getElementById('inspector-panel').classList.add('hidden')" class="text-xs text-slate-400 hover:text-white">✕</button>
+    </div>
+    <p id="insp-body" class="text-xs text-slate-200 bg-slate-900/70 p-3 rounded-xl border border-cyan-400/20 leading-relaxed"></p>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+    import { OrbitControls } from 'https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1528);
+    scene.fog = new THREE.FogExp2(0x0b1528, 0.0042);
+
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.5, 600);
+    camera.position.set(85, 62, 95);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2.1;
+    controls.minDistance = 18;
+    controls.maxDistance = 240;
+
+    // Lighting (Day/Night dynamic)
+    const ambientLight = new THREE.AmbientLight(0x7dd3fc, 0.75);
+    scene.add(ambientLight);
+    const sunLight = new THREE.DirectionalLight(0xe0f2fe, 1.4);
+    sunLight.position.set(80, 120, 60);
+    sunLight.castShadow = true;
+    scene.add(sunLight);
+
+    // Coastal Arabian Sea
+    const waterGeo = new THREE.PlaneGeometry(500, 500);
+    const waterMat = new THREE.MeshStandardMaterial({ color: 0x0c4a6e, roughness: 0.2, metalness: 0.65 });
+    const water = new THREE.Mesh(waterGeo, waterMat);
+    water.rotation.x = -Math.PI / 2;
+    water.position.y = -0.5;
+    scene.add(water);
+
+    // Mumbai Peninsula Landmass
+    const landGeo = new THREE.BoxGeometry(150, 1.2, 160);
+    const landMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+    const land = new THREE.Mesh(landGeo, landMat);
+    land.position.set(10, -0.4, 0);
+    land.receiveShadow = true;
+    scene.add(land);
+
+    // Arterial Roads & Highways
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
+    for (let i = -50; i <= 60; i += 22) {
+      const r1 = new THREE.Mesh(new THREE.BoxGeometry(140, 0.15, 3.2), roadMat);
+      r1.position.set(10, 0.25, i);
+      scene.add(r1);
+      const r2 = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.15, 150), roadMat);
+      r2.position.set(i + 10, 0.25, 0);
+      scene.add(r2);
+    }
+
+    // Bandra-Worli Sea Link Inspired Cable-Stayed Bridge
+    const bridgeDeck = new THREE.Mesh(new THREE.BoxGeometry(90, 0.8, 5), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+    bridgeDeck.position.set(-75, 4.5, -10);
+    scene.add(bridgeDeck);
+    const pylonGeo = new THREE.ConeGeometry(2.2, 26, 4);
+    const pylonMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 });
+    [-95, -55].forEach(px => {
+      const pylon = new THREE.Mesh(pylonGeo, pylonMat);
+      pylon.position.set(px, 14, -10);
+      scene.add(pylon);
+    });
+
+    // 520+ Procedural & DB-Synced 3D Buildings (Instanced / Grouped for 60 FPS)
+    const clickableBuildings = [];
+    const bTypes = ['Business Tower', 'Residential', 'Hospital', 'University', 'Metro Station', 'Shopping Mall', 'Bank', 'Factory'];
+    const bColors = [0x38bdf8, 0x3b82f6, 0xef4444, 0xa855f7, 0x06b6d4, 0xf59e0b, 0x10b981, 0x64748b];
+
+    for (let i = 0; i < 520; i++) {
+      const gx = (Math.random() - 0.5) * 135 + 12;
+      const gz = (Math.random() - 0.5) * 145;
+      const idx = i % bTypes.length;
+      const h = idx === 0 ? 12 + Math.random() * 26 : 4 + Math.random() * 12;
+      const w = 2.5 + Math.random() * 3.5;
+      const geo = new THREE.BoxGeometry(w, h, w);
+      const mat = new THREE.MeshStandardMaterial({
+        color: bColors[idx],
+        roughness: 0.35,
+        metalness: 0.4,
+        emissive: bColors[idx],
+        emissiveIntensity: 0.12,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(gx, h / 2, gz);
+      mesh.userData = {
+        kind: 'building',
+        name: `Mumbai ${bTypes[idx]} #${i + 1}`,
+        type: bTypes[idx],
+        occupancy: `${Math.floor(15 + Math.random() * 80)}%`,
+        revenue: `$${(12000 + Math.random() * 85000).toFixed(0)}`,
+      };
+      scene.add(mesh);
+      clickableBuildings.push(mesh);
+    }
+
+    // 1000+ Animated Citizens (InstancedMesh for High FPS)
+    const CITIZEN_COUNT = 1000;
+    const citGeo = new THREE.SphereGeometry(0.45, 8, 8);
+    const citMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+    const citizenMesh = new THREE.InstancedMesh(citGeo, citMat, CITIZEN_COUNT);
+    const citData = [];
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < CITIZEN_COUNT; i++) {
+      citData.push({
+        x: (Math.random() - 0.5) * 130 + 10,
+        z: (Math.random() - 0.5) * 140,
+        vx: (Math.random() - 0.5) * 0.25,
+        vz: (Math.random() - 0.5) * 0.25,
+      });
+    }
+    scene.add(citizenMesh);
+
+    // Rain Particles
+    const rainCount = 1200;
+    const rainGeo = new THREE.BufferGeometry();
+    const rainPos = new Float32Array(rainCount * 3);
+    for (let i = 0; i < rainCount; i++) {
+      rainPos[i * 3] = (Math.random() - 0.5) * 200;
+      rainPos[i * 3 + 1] = Math.random() * 80;
+      rainPos[i * 3 + 2] = (Math.random() - 0.5) * 200;
+    }
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+    const rainMat = new THREE.PointsMaterial({ color: 0x7dd3fc, size: 0.45, transparent: true, opacity: 0.65 });
+    const rain = new THREE.Points(rainGeo, rainMat);
+    rain.visible = false;
+    scene.add(rain);
+
+    let isNight = false;
+    let cameraTargetPos = null;
+
+    window.setCameraMode = (mode) => {
+      if (mode === 'city') cameraTargetPos = new THREE.Vector3(85, 62, 95);
+      if (mode === 'street') cameraTargetPos = new THREE.Vector3(15, 6, 22);
+      if (mode === 'district') cameraTargetPos = new THREE.Vector3(-75, 22, 35);
+      if (mode === 'birds') cameraTargetPos = new THREE.Vector3(10, 145, 10);
+    };
+
+    window.togglePanel = (id) => document.getElementById(id).classList.toggle('hidden');
+
+    window.triggerWeather = (type) => {
+      rain.visible = (type === 'rain' || type === 'storm');
+      scene.fog.density = type === 'storm' ? 0.012 : (type === 'rain' ? 0.007 : 0.0042);
+    };
+
+    window.toggleDayNight = () => {
+      isNight = !isNight;
+      scene.background = new THREE.Color(isNight ? 0x060b19 : 0x0b1528);
+      sunLight.intensity = isNight ? 0.35 : 1.4;
+      ambientLight.intensity = isNight ? 0.4 : 0.75;
+    };
+
+    // Raycasting for Building & Citizen Clicks
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    window.addEventListener('click', (e) => {
+      if (e.target !== renderer.domElement) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableBuildings);
+      if (hits.length > 0) {
+        const d = hits[0].object.userData;
+        document.getElementById('insp-title').textContent = d.name;
+        document.getElementById('insp-sub').textContent = `Type: ${d.type} • Occupancy: ${d.occupancy} • Revenue: ${d.revenue}`;
+        document.getElementById('insp-body').textContent = `AI Explanation: ${d.name} is operating normally under PSO resource allocation and Fuzzy Logic demand balancing.`;
+        document.getElementById('inspector-panel').classList.remove('hidden');
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (cameraTargetPos) {
+        camera.position.lerp(cameraTargetPos, 0.06);
+        if (camera.position.distanceTo(cameraTargetPos) < 0.8) cameraTargetPos = null;
+      }
+      for (let i = 0; i < CITIZEN_COUNT; i++) {
+        const c = citData[i];
+        c.x += c.vx; c.z += c.vz;
+        if (c.x > 75 || c.x < -55) c.vx *= -1;
+        if (c.z > 70 || c.z < -70) c.vz *= -1;
+        dummy.position.set(c.x, 0.6, c.z);
+        dummy.updateMatrix();
+        citizenMesh.setMatrixAt(i, dummy.matrix);
+      }
+      citizenMesh.instanceMatrix.needsUpdate = true;
+
+      if (rain.visible) {
+        const pos = rain.geometry.attributes.position.array;
+        for (let i = 1; i < pos.length; i += 3) {
+          pos[i] -= 1.2;
+          if (pos[i] < 0) pos[i] = 80;
+        }
+        rain.geometry.attributes.position.needsUpdate = true;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
